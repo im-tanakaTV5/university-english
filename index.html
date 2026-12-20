@@ -269,10 +269,39 @@
       background: var(--card);
       border-radius: 14px;
       border: 1px solid var(--border);
-      padding: 12px;
+      padding: 14px;
       margin-bottom: 20px;
     }
-    .audio-box audio { display: block; width: 100%; }
+    .ap-play {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      width: 100%; min-height: 76px;
+      border: none; border-radius: 14px;
+      background: var(--primary); color: #fff;
+      font-size: 1.5rem; font-weight: 700;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .ap-play:active { opacity: .85; transform: scale(0.98); }
+    .ap-play svg { width: 34px; height: 34px; fill: #fff; }
+    .ap-seek-wrap { padding: 8px 0; margin-top: 8px; touch-action: none; }
+    .ap-seek {
+      -webkit-appearance: none; appearance: none;
+      display: block; width: 100%; height: 56px; margin: 0;
+      background: transparent; cursor: pointer; touch-action: none;
+    }
+    .ap-seek::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(to right, var(--primary) var(--pos, 0%), #d5dde6 var(--pos, 0%)); }
+    .ap-seek::-moz-range-track { height: 14px; border-radius: 7px; background: #d5dde6; }
+    .ap-seek::-moz-range-progress { height: 14px; border-radius: 7px; background: var(--primary); }
+    .ap-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 44px; margin-top: -15px; border-radius: 50%; background: #fff; border: 4px solid var(--primary); }
+    .ap-seek::-moz-range-thumb { width: 36px; height: 36px; border-radius: 50%; background: #fff; border: 4px solid var(--primary); }
+    .ap-time { display: flex; justify-content: space-between; font-size: 1rem; font-weight: 600; color: var(--sub); font-variant-numeric: tabular-nums; }
+    .ap-speed { display: flex; gap: 10px; margin-top: 12px; }
+    .ap-speed button {
+      flex: 1; min-height: 60px; border-radius: 12px;
+      border: 2px solid var(--primary); background: #fff; color: var(--primary);
+      font-size: 1.2rem; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .ap-speed button.on { background: var(--primary); color: #fff; }
 
     /* ── 重点復習 ── */
     .focus-area { margin-top: 20px; }
@@ -304,7 +333,15 @@
     <h1>📖 大学の英語勉強</h1>
     <div class="label">音源</div>
     <div class="audio-box">
-      <audio id="sound" controls preload="metadata" src="audio/sound.m4a"></audio>
+      <audio id="sound" preload="metadata" src="audio/sound.m4a?v=2"></audio>
+      <button class="ap-play" id="ap-play" type="button"></button>
+      <div class="ap-seek-wrap"><input class="ap-seek" id="ap-seek" type="range" min="0" max="1000" value="0" step="1"></div>
+      <div class="ap-time"><span id="ap-cur">0:00</span><span id="ap-dur">0:00</span></div>
+      <div class="ap-speed" id="ap-speed">
+        <button type="button" data-r="1" class="on">1倍</button>
+        <button type="button" data-r="0.5">0.5倍</button>
+        <button type="button" data-r="0.25">0.25倍</button>
+      </div>
     </div>
     <div class="label">出題セット</div>
     <div class="list" id="set-list">
@@ -313,21 +350,6 @@
     <div id="word-list-area" style="display:none">
       <div class="label">単語一覧</div>
       <div class="wl-table" id="word-list-table"></div>
-    </div>
-    <div class="label">出題方向</div>
-    <div class="list">
-      <div class="list-item" onclick="pickDir(this)">
-        <input type="radio" name="dir" id="d1" value="1">
-        <label for="d1">英語 → 日本語</label>
-      </div>
-      <div class="list-item" onclick="pickDir(this)">
-        <input type="radio" name="dir" id="d2" value="2">
-        <label for="d2">日本語 → 英語</label>
-      </div>
-      <div class="list-item" onclick="pickDir(this)">
-        <input type="radio" name="dir" id="d3" value="3" checked>
-        <label for="d3">ランダム（どちらも出る）</label>
-      </div>
     </div>
     <button class="btn btn-primary" onclick="startQuiz()">スタート</button>
     <div class="focus-area" id="focus-area" style="display:none">
@@ -552,7 +574,6 @@ function updateWordList() {
 }
 
 // ── セットアップ ──────────────────────────────────────────
-function pickDir(el) { el.querySelector('input').checked = true; }
 
 function startQuiz() {
   const checked = [...document.querySelectorAll('#set-list input:checked')];
@@ -562,7 +583,7 @@ function startQuiz() {
 }
 
 function begin(words) {
-  S.dir  = document.querySelector('input[name=dir]:checked').value;
+  S.dir  = '1';
   // シャローコピーで _d をリセット
   S.deck = words.map(w => ({...w}));
   shuffle(S.deck);
@@ -710,6 +731,46 @@ function shuffle(a) {
 }
 
 init();
+</script>
+<script>
+/* 音源プレーヤー（大きい操作部・速度別の音源） */
+(function () {
+  var a = document.getElementById('sound');
+  var btn = document.getElementById('ap-play'), seek = document.getElementById('ap-seek');
+  var cur = document.getElementById('ap-cur'), dur = document.getElementById('ap-dur');
+  var SRC = { '1': 'audio/sound.m4a?v=2', '0.5': 'audio/sound_x0.5.m4a?v=2', '0.25': 'audio/sound_x0.25.m4a?v=2' };
+  var rate = '1', dragging = false;
+  var PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>再生';
+  var STOP = '<svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="5" height="15"/><rect x="14" y="4.5" width="5" height="15"/></svg>停止';
+  function fmt(t) { if (!isFinite(t)) t = 0; var m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
+  function draw() {
+    var d = a.duration || 0;
+    if (!dragging) seek.value = d ? Math.round(a.currentTime / d * 1000) : 0;
+    seek.style.setProperty('--pos', (seek.value / 10) + '%');
+    cur.textContent = fmt(d ? seek.value / 1000 * d : 0);
+    dur.textContent = fmt(d);
+    btn.innerHTML = a.paused ? PLAY : STOP;
+  }
+  btn.addEventListener('click', function () { if (a.paused) a.play(); else a.pause(); });
+  ['timeupdate', 'play', 'pause', 'loadedmetadata', 'durationchange', 'ended'].forEach(function (e) { a.addEventListener(e, draw); });
+  seek.addEventListener('input', function () { dragging = true; draw(); });
+  seek.addEventListener('change', function () { if (a.duration) a.currentTime = seek.value / 1000 * a.duration; dragging = false; draw(); });
+  document.getElementById('ap-speed').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.dataset.r === rate) return;
+    var ratio = a.duration ? a.currentTime / a.duration : 0, was = !a.paused;
+    rate = b.dataset.r;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    a.pause(); a.src = SRC[rate];
+    a.addEventListener('loadedmetadata', function f() {
+      a.removeEventListener('loadedmetadata', f);
+      a.currentTime = ratio * a.duration;
+      if (was) a.play();
+      draw();
+    });
+    a.load(); draw();
+  });
+  draw();
+})();
 </script>
 </body>
 </html>
