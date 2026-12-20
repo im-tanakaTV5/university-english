@@ -339,8 +339,8 @@
       <div class="ap-time"><span id="ap-cur">0:00</span><span id="ap-dur">0:00</span></div>
       <div class="ap-speed" id="ap-speed">
         <button type="button" data-r="1" class="on">1倍</button>
+        <button type="button" data-r="0.75">0.75倍</button>
         <button type="button" data-r="0.5">0.5倍</button>
-        <button type="button" data-r="0.25">0.25倍</button>
       </div>
     </div>
     <div class="label">出題セット</div>
@@ -738,7 +738,7 @@ init();
   var a = document.getElementById('sound');
   var btn = document.getElementById('ap-play'), seek = document.getElementById('ap-seek');
   var cur = document.getElementById('ap-cur'), dur = document.getElementById('ap-dur');
-  var SRC = { '1': 'audio/sound.m4a?v=2', '0.5': 'audio/sound_x0.5.m4a?v=2', '0.25': 'audio/sound_x0.25.m4a?v=2' };
+  var SRC = { '1': 'audio/sound.m4a?v=2', '0.75': 'audio/sound_x0.75.m4a?v=2', '0.5': 'audio/sound_x0.5.m4a?v=2' };
   var rate = '1', dragging = false;
   var PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>再生';
   var STOP = '<svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="5" height="15"/><rect x="14" y="4.5" width="5" height="15"/></svg>停止';
